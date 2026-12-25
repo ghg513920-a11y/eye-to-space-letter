@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#100817"><title>برای تو | Eye to Space</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#100817;color:#fff;font-family:Tahoma,"Segoe UI",sans-serif}
+body{min-height:100dvh}.stage{position:relative;width:100%;height:100dvh;overflow:hidden;background:radial-gradient(ellipse at 50% 48%,#32132f 0%,#170c22 48%,#090711 100%)}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.intro{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:22px;padding:24px;text-align:center;transition:opacity .9s,transform .9s;z-index:3}
+.intro.hide{opacity:0;pointer-events:none;transform:scale(1.12)}
+.kicker{font-size:12px;letter-spacing:3px;color:#e9a8d0;opacity:.9}
+.envelope{position:relative;width:min(76vw,310px);height:min(49vw,200px);min-height:150px;filter:drop-shadow(0 22px 35px #0009);cursor:pointer;animation:float 3.4s ease-in-out infinite;outline:none}
+.env-back{position:absolute;inset:0;background:linear-gradient(145deg,#f9d9e9,#d78db8);border-radius:9px}
+.env-flap{position:absolute;inset:0;background:linear-gradient(145deg,#fce8f1,#e7b0cf);clip-path:polygon(0 0,100% 0,50% 60%);transform-origin:top;transition:transform .8s;z-index:2;filter:drop-shadow(0 3px 3px #8d477566)}
+.env-front{position:absolute;inset:0;background:linear-gradient(35deg,#d987b4,#f3c5dc 53%,#d987b4);clip-path:polygon(0 100%,0 0,50% 58%,100% 0,100% 100%);z-index:3;border-radius:0 0 9px 9px}
+.seal{position:absolute;z-index:4;left:50%;top:53%;transform:translate(-50%,-50%);width:66px;height:66px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#ffb7d8,#a52f70 70%);box-shadow:0 4px 12px #77204f88,inset 0 2px 5px #fff6;display:grid;place-items:center;border:2px solid #f8c3dc;color:#fff;font-size:27px}
+.envelope.open .env-flap{transform:rotateX(180deg);z-index:0}.envelope.open{animation:none}
+h1{font-size:clamp(21px,6vw,29px);font-weight:500;margin:0;color:#ffe8f4;text-shadow:0 2px 18px #ef8bc877}
+.hint{font-size:13px;color:#e8bfd6;line-height:2;max-width:300px}
+.tap{border:1px solid #e9a7cc88;border-radius:30px;padding:11px 24px;background:#ffffff0c;color:#ffe7f3;font-size:13px;animation:pulse 2s infinite}
+.letter{position:absolute;z-index:2;bottom: max(22px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font-size:11px;color:#e8b5d2;opacity:.0;transition:opacity 1s;white-space:nowrap;text-shadow:0 1px 8px #000}
+.letter.show{opacity:.8}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}@keyframes pulse{50%{box-shadow:0 0 25px #ed8fc544}}
+#sound{position:absolute;z-index:5;top:max(15px,env(safe-area-inset-top));right:15px;border:1px solid #f5c5df55;background:#170b20aa;color:#ffe8f4;border-radius:22px;padding:9px 13px;font-size:11px;display:none}
+</style></head>
+<body><main class="stage">
+<canvas id="art"></canvas>
+<section class="intro" id="intro">
+<div class="kicker">A LITTLE UNIVERSE, JUST FOR YOU</div>
+<h1>یه چیزی برات دارم...</h1>
+<div class="envelope" id="envelope" role="button" tabindex="0" aria-label="باز کردن نامه">
+<div class="env-back"></div><div class="env-flap"></div><div class="env-front"></div><div class="seal">◉</div>
+</div>
+<div class="hint">برای دیدن چیزی که مخصوص تو ساخته شده،<br>مهر نامه رو لمس کن</div>
+<div class="tap">لمس کن تا باز بشه ✨</div>
+</section>
+<div class="letter" id="letter">هر چشم، پنجره‌ای به یک جهان است…</div>
+<button id="sound">♪ صدا روشن است</button>
+<audio id="music" src="music.wav" preload="auto" loop></audio>
+</main>
+<script>
+(()=>{
+const canvas=document.getElementById('art'),ctx=canvas.getContext('2d'),intro=document.getElementById('intro'),env=document.getElementById('envelope'),audio=document.getElementById('music'),letter=document.getElementById('letter'),sound=document.getElementById('sound');
+let W,H,dpr=1,started=false,startAt=0,raf,analyser,data,ac,stars=[];
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);stars=Array.from({length:130},()=>({x:Math.random()*W,y:Math.random()*H,z:Math.random(),r:Math.random()*1.5+.3,p:Math.random()*6.28}))}
+addEventListener('resize',resize);resize();
+function energy(){if(!analyser)return 0;analyser.getByteFrequencyData(data);let s=0;for(let i=0;i<Math.min(36,data.length);i++)s+=data[i];return s/(Math.min(36,data.length)*255)}
+function eye(cx,cy,scale,e,t){
+ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale);
+ctx.shadowColor='#f58ac8';ctx.shadowBlur=24+e*24;
+let g=ctx.createLinearGradient(-180,-80,180,80);g.addColorStop(0,'#8c3c78');g.addColorStop(.5,'#ffd4e9');g.addColorStop(1,'#9b4b9b');
+ctx.beginPath();ctx.moveTo(-190,0);ctx.bezierCurveTo(-100,-115,100,-115,190,0);ctx.bezierCurveTo(90,115,-90,115,-190,0);ctx.closePath();ctx.fillStyle='#f5c3dc';ctx.fill();
+ctx.shadowBlur=0;ctx.save();ctx.clip();
+let iris=ctx.createRadialGradient(0,0,7,0,0,76);iris.addColorStop(0,'#100b20');iris.addColorStop(.22,'#321b49');iris.addColorStop(.48,'#bb559a');iris.addColorStop(.72,'#f2a0cb');iris.addColorStop(1,'#55244f');
+ctx.beginPath();ctx.arc(0,0,76,0,Math.PI*2);ctx.fillStyle=iris;ctx.fill();
+for(let i=0;i<90;i++){let a=i*Math.PI*2/90, r1=35+Math.sin(i*7)*7,r2=72;ctx.beginPath();ctx.moveTo(Math.cos(a)*r1,Math.sin(a)*r1);ctx.lineTo(Math.cos(a)*r2,Math.sin(a)*r2);ctx.strokeStyle=`rgba(255,${130+Math.floor(70*Math.sin(i))},220,${.15+e*.4})`;ctx.lineWidth=1+Math.random()*.2;ctx.stroke()}
+ctx.beginPath();ctx.arc(0,0,24,0,Math.PI*2);ctx.fillStyle='#090715';ctx.fill();
+ctx.beginPath();ctx.arc(-19,-24,12,0,Math.PI*2);ctx.fillStyle='#fff4fb';ctx.fill();ctx.globalAlpha=.45;ctx.beginPath();ctx.arc(20,19,6,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;ctx.restore();
+ctx.beginPath();ctx.moveTo(-190,0);ctx.bezierCurveTo(-100,-115,100,-115,190,0);ctx.strokeStyle=g;ctx.lineWidth=7;ctx.stroke();
+ctx.beginPath();ctx.moveTo(-160,-32);ctx.quadraticCurveTo(0,-145,160,-32);ctx.strokeStyle='#3b173d';ctx.lineWidth=10;ctx.stroke();
+ctx.restore()}
+function planet(cx,cy,r,e,t){
+let grad=ctx.createRadialGradient(cx-r*.35,cy-r*.4,r*.05,cx,cy,r);grad.addColorStop(0,'#ffe0f1');grad.addColorStop(.25,'#f69bc9');grad.addColorStop(.65,'#bd438e');grad.addColorStop(1,'#42143f');
+ctx.save();ctx.shadowColor='#f44eaa';ctx.shadowBlur=35+e*45;ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fillStyle=grad;ctx.fill();ctx.shadowBlur=0;ctx.save();ctx.clip();
+for(let i=0;i<8;i++){ctx.beginPath();ctx.ellipse(cx,cy-r*.5+i*r*.16,r*(.7+i*.04),r*.08,Math.sin(t*.3+i)*.2,0,Math.PI*2);ctx.fillStyle=`rgba(255,210,235,${.035+e*.04})`;ctx.fill()}
+ctx.restore();ctx.strokeStyle='#ffb4dd';ctx.globalAlpha=.25+e*.3;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(cx,cy,r*1.45,r*.32,-.18,0,Math.PI*2);ctx.stroke();ctx.restore()}
+function draw(ts){let t=(ts-startAt)/1000,e=energy(),progress=Math.min(1,t/13),ease=progress*progress*(3-2*progress);ctx.clearRect(0,0,W,H);
+let bg=ctx.createRadialGradient(W*.5,H*.48,10,W*.5,H*.5,Math.max(W,H)*.8);bg.addColorStop(0,'#321331');bg.addColorStop(.5,'#170d25');bg.addColorStop(1,'#080711');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+for(let s of stars){let tw=.35+.65*(.5+.5*Math.sin(t*1.7+s.p));let x=(s.x-t*(8+s.z*28)+W*2)%(W+10);ctx.globalAlpha=tw*(.35+ease*.65);ctx.fillStyle='#ffd9f0';ctx.beginPath();ctx.arc(x,s.y,s.r*(1+e*.8),0,Math.PI*2);ctx.fill();if(s.r>1.3){ctx.fillRect(x-3,s.y-.4,6,.8);ctx.fillRect(x-.4,s.y-3,.8,6)}}ctx.globalAlpha=1;
+let cx=W/2,cy=H*.48;
+if(progress<.48){let sc=Math.min(W/440,H/290)*(1+ease*.35);eye(cx,cy,sc,e,t)}
+else{let p=(progress-.48)/.52;let r=Math.min(W,H)*(.06+p*.36);planet(cx,cy,r,e,t)}
+if(progress>.42){let a=(progress-.42)/.58;ctx.globalAlpha=Math.min(1,a)*.8;ctx.textAlign='center';ctx.fillStyle='#f8c5e1';ctx.font=`${Math.max(13,Math.min(18,W*.043))}px Tahoma`;ctx.fillText('هر چشم، پنجره‌ای به یک جهان است…',W/2,H*.84);ctx.globalAlpha=1}
+if(started)raf=requestAnimationFrame(draw)}
+async function begin(){if(started)return;started=true;env.classList.add('open');intro.classList.add('hide');letter.classList.add('show');sound.style.display='block';
+try{await audio.play();ac=new (window.AudioContext||window.webkitAudioContext)();let src=ac.createMediaElementSource(audio);analyser=ac.createAnalyser();analyser.fftSize=256;src.connect(analyser);analyser.connect(ac.destination);data=new Uint8Array(analyser.frequencyBinCount);sound.textContent='♪ صدا روشن است'}catch(err){sound.textContent='برای پخش صدا لمس کن'}
+startAt=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(draw)}
+env.addEventListener('click',begin);env.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();begin()}});
+sound.addEventListener('click',async()=>{if(audio.paused){await audio.play();sound.textContent='♪ صدا روشن است'}else{audio.pause();sound.textContent='♪ پخش صدا'}});
+})();
+</script></body></html>
